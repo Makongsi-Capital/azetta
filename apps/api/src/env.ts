@@ -25,6 +25,12 @@ const EnvSchema = Type.Object({
 	RESEND_API_KEY: Type.String({ minLength: 1 }),
 	MAIL_FROM: Type.String({ minLength: 1 }),
 	SALES_NOTIFY_EMAIL: Type.String({ minLength: 1 }),
+	/** SSO OIDC issuer, mis. https://auth.contoh.id/api/auth. Kosong = SSO mati. */
+	SSO_ISSUER: Type.String({ default: '' }),
+	/** client_id yang dipakai admin untuk login SSO (dicek pada token). */
+	SSO_CLIENT_ID: Type.String({ default: '' }),
+	/** Origin publik admin; harus sama dengan `resource` yang diminta admin. */
+	SSO_AUDIENCE: Type.String({ default: '' }),
 	ADMIN_EMAIL_SEED: Type.Optional(Type.String()),
 	ADMIN_PASSWORD_SEED: Type.Optional(Type.String())
 });

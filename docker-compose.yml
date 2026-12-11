@@ -26,6 +26,10 @@ x-app-env: &app-env
   SALES_NOTIFY_EMAIL: ${SALES_NOTIFY_EMAIL}
   ADMIN_EMAIL_SEED: ${ADMIN_EMAIL_SEED:-}
   ADMIN_PASSWORD_SEED: ${ADMIN_PASSWORD_SEED:-}
+  # SSO (OIDC). SSO_ISSUER harus bisa dijangkau dari container API & admin.
+  SSO_ISSUER: ${SSO_ISSUER:-}
+  SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+  SSO_AUDIENCE: ${SSO_AUDIENCE:-}
 
 services:
   db:
@@ -106,6 +110,10 @@ services:
       PORT: '3000'
       PUBLIC_API_BASE_URL: http://azetta-api:3000
       PROTOCOL_HEADER: x-forwarded-proto
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+      SSO_CLIENT_SECRET: ${SSO_CLIENT_SECRET:-}
+      SSO_AUDIENCE: ${SSO_AUDIENCE:-}
     labels:
       - traefik.enable=true
       - traefik.http.routers.azetta-admin.service=azetta-admin

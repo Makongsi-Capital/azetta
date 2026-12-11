@@ -3,7 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { fetchSession, parseSetCookie, signOut } from '#lib/server/api.js';
 
 const STAFF_ROLES = new Set(['admin', 'super_admin']);
-const PUBLIC_PATHS = new Set(['/login']);
+const PUBLIC_PATHS = new Set(['/login', '/login/sso', '/login/sso/callback']);
 const PROBE_PATHS = new Set(['/health']);
 
 function isAssetRequest(pathname: string): boolean {
@@ -49,7 +49,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			throw redirect(303, `/login?next=${encodeURIComponent(next)}`);
 		}
 
-		if (user && PUBLIC_PATHS.has(pathname)) {
+		if (user && pathname === '/login') {
 			throw redirect(303, '/dashboard');
 		}
 	}

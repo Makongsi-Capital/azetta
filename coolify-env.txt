@@ -59,6 +59,19 @@ ADMIN_EMAIL_SEED=admin@azetta.id
 # coolify: buildtime=false
 ADMIN_PASSWORD_SEED=GANTI_PASSWORD_SUPER_ADMIN
 
+# ── SSO (OIDC) — opsional, kosong = tombol SSO disembunyikan ─────────────────
+# SSO_ISSUER harus bisa dijangkau dari container admin DAN api, mis.
+# https://auth.azetta.id/api/auth (tanpa slash di akhir).
+# coolify: buildtime=false
+SSO_ISSUER=
+# coolify: buildtime=false
+SSO_CLIENT_ID=
+# coolify: buildtime=false
+SSO_CLIENT_SECRET=
+# Origin publik admin; harus sama di admin & api (token audience / resource).
+# coolify: buildtime=false
+SSO_AUDIENCE=https://admin.azetta.id
+
 # ── Dibuat otomatis oleh Coolify (jangan diisi manual) ───────────────────────
 # SERVICE_PASSWORD_64_BETTERAUTH  → dipakai sebagai BETTER_AUTH_SECRET
 # SERVICE_HEX_32_IPHASHSALT       → dipakai sebagai IP_HASH_SALT

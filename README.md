@@ -38,6 +38,9 @@ Akun admin hasil seed: `admin@azetta.id` / `Admin12345!`. Alternatif tanpa seed:
 super admin pertama saat boot. Panel admin memakai Better Auth (`/api/auth/*`) dan
 menolak akun dengan peran `customer`.
 
+Login staf juga bisa lewat SSO internal (OIDC). Konfigurasi dan cara
+mendaftarkan klien ada di [docs/sso-integration.md](./docs/sso-integration.md).
+
 Pemeriksaan cepat:
 
 ```bash

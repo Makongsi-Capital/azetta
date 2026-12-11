@@ -126,6 +126,10 @@ services:
       # Dipakai ensureBootstrapAdmin() saat startup.
       ADMIN_EMAIL_SEED: ${ADMIN_EMAIL_SEED:-}
       ADMIN_PASSWORD_SEED: ${ADMIN_PASSWORD_SEED:-}
+      # SSO (OIDC): issuer & audience; secret hanya dipakai admin.
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+      SSO_AUDIENCE: ${SSO_AUDIENCE:-}
     expose:
       - '3000'
     healthcheck:
@@ -162,6 +166,11 @@ services:
       # Upload media lewat /api/media; adapter-bun default hanya 512K sehingga
       # berkas valid (hingga OBJECT_STORAGE_MAX_UPLOAD_BYTES) ditolak sebelum ke API.
       BODY_SIZE_LIMIT: 15M
+      # SSO (OIDC). Ditampilkan sebagai tombol bila keempat nilai terisi.
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+      SSO_CLIENT_SECRET: ${SSO_CLIENT_SECRET:-}
+      SSO_AUDIENCE: ${SSO_AUDIENCE:-}
       # Coolify: generate domain + routing ke container port 3000
       SERVICE_URL_ADMIN_3000: /
     expose:

@@ -1,12 +1,18 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ApiRequestError, apiRequestRaw, parseSetCookie } from '#lib/server/api.js';
+import { getSsoConfig, sanitizeNext } from '#lib/server/sso.js';
 import type { Actions, PageServerLoad } from './$types';
+
+const SSO_ERRORS = new Set(['sso_failed', 'sso_state', 'sso_denied', 'sso_disabled']);
 
 export const load: PageServerLoad = ({ url }) => {
 	const next = url.searchParams.get('next');
+	const error = url.searchParams.get('error');
 	return {
-		next: next && next.startsWith('/') ? next : '/dashboard',
-		forbidden: url.searchParams.get('error') === 'forbidden'
+		next: sanitizeNext(next),
+		forbidden: error === 'forbidden',
+		ssoEnabled: getSsoConfig() !== null,
+		ssoError: error && SSO_ERRORS.has(error) ? error : null
 	};
 };
 
@@ -53,6 +59,6 @@ export const actions: Actions = {
 		}
 
 		const next = url.searchParams.get('next');
-		throw redirect(303, next && next.startsWith('/') ? next : '/dashboard');
+		throw redirect(303, sanitizeNext(next));
 	}
 };

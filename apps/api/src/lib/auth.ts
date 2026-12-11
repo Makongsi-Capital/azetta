@@ -3,6 +3,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins';
 import { adminAc, defaultAc, userAc } from 'better-auth/plugins/admin/access';
 import { prisma } from './prisma';
+import { ssoSessionPlugin } from './sso';
 import { getEnv } from '../env';
 
 const env = getEnv();
@@ -47,7 +48,8 @@ export const auth = betterAuth({
 			whatsapp: { type: 'string', required: false },
 			city: { type: 'string', required: false },
 			company: { type: 'string', required: false },
-			lastLoginAt: { type: 'date', required: false, input: false }
+			lastLoginAt: { type: 'date', required: false, input: false },
+			ssoSub: { type: 'string', required: false, input: false }
 		}
 	},
 	session: {
@@ -66,6 +68,7 @@ export const auth = betterAuth({
 			: {})
 	},
 	plugins: [
+		ssoSessionPlugin(),
 		admin({
 			defaultRole: 'customer',
 			adminRoles: ['admin', 'super_admin'],
