@@ -15,7 +15,6 @@ interface SsoProfile {
 	sub?: unknown;
 	email?: unknown;
 	name?: unknown;
-	role?: unknown;
 }
 
 const METADATA_TTL_MS = 60 * 60 * 1000;
@@ -185,7 +184,8 @@ export function ssoSessionPlugin() {
 						throw unauthenticated('SSO tidak mengembalikan email.');
 					}
 
-					const role = mapSsoRole(profile.role);
+					// SSO mengirim `role` per klien di ID token; UserInfo hanya untuk profil.
+					const role = mapSsoRole(claims.role);
 					if (!role) {
 						throw APIError.fromStatus('FORBIDDEN', {
 							message: 'Akun SSO ini tidak memiliki akses staf Azetta.'
@@ -210,6 +210,11 @@ export function ssoSessionPlugin() {
 					} else {
 						const byEmail = await prisma.user.findUnique({ where: { email } });
 						if (byEmail) {
+							if (byEmail.ssoSub && byEmail.ssoSub !== sub) {
+								throw APIError.fromStatus('CONFLICT', {
+									message: 'Email ini sudah tertaut ke akun SSO lain.'
+								});
+							}
 							await prisma.user.update({
 								where: { id: byEmail.id },
 								data: { ssoSub: sub, role, emailVerified: true, lastLoginAt: now }

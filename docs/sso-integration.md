@@ -70,23 +70,40 @@ Jalankan sebagai superadmin SSO (detail lengkap ada di
 
 ## Pemetaan identitas dan peran
 
+Sejak SSO memindahkan peran per-aplikasi ke tabel `userAppRole`, klaim `role`
+adalah peran **untuk klien ini**: penetapan per-aplikasi menimpa peran SSO, dan
+tanpa penetapan nilainya adalah peran SSO (`user`/`superadmin`). Peran SSO
+tetap menentukan apakah token terbit: akun `guest` tidak pernah mendapat code,
+meskipun punya baris peran per-aplikasi.
+
 | Asal | Menjadi |
 |---|---|
 | `id_token.sub` | kolom unik `user.ssoSub` |
-| SSO `superadmin` | Azetta `super_admin` |
-| SSO `user` | Azetta `admin` |
-| Peran SSO lain (`guest`) | ditolak (`403`) — SSO juga tidak menerbitkan code untuk guest |
+| Klaim `role` = `superadmin` (peran SSO) | Azetta `super_admin` |
+| Klaim `role` = `user` (peran SSO) | Azetta `admin` |
+| Klaim `role` = `super_admin` / `admin` (peran per-aplikasi Azetta) | Azetta `super_admin` / `admin` |
+| Klaim `role` lain (`guest`, `customer`, …) | ditolak (`403`) |
 | `email`/`name` (UserInfo) | diisi saat akun baru dibuat |
+
+Peran dibaca dari klaim `role` ID token yang sudah diverifikasi (bukan dari
+UserInfo); UserInfo hanya dipakai untuk `email`/`name`. Untuk memberi staf
+peran khusus di Azetta (mis. `super_admin` padahal peran SSO-nya `user`), IT
+menjalankan skrip peran per-aplikasi di container SSO:
+
+```bash
+bun src/scripts/app-role.ts --username <username> --client <client_id> --role admin
+# atau --role super_admin; --clear untuk kembali mengikuti peran SSO
+```
 
 Urutan pencarian akun saat login:
 
 1. `user.ssoSub = sub` → pakai akun itu;
-2. else email sama → tautkan (`ssoSub` diisi);
+2. else email sama → tautkan (`ssoSub` diisi) bila belum tertaut ke sub lain;
 3. else buat akun baru (`ssoSub`, email, nama, peran, `emailVerified = true`).
 
 Peran disinkronkan pada setiap login SSO: SSO adalah sumber kebenaran untuk
 peran staf. Akun pelanggan yang email-nya kebetulan sama dengan akun SSO akan
-tertaut dan mengikuti peran SSO.
+tertaut dan mengikuti peran dari token SSO.
 
 Sesi lokal tetap sesi Better Auth biasa (`azetta.session_token`), jadi seluruh
 guard `requireStaff`/`requireSuperAdmin` yang ada tidak berubah. Login
@@ -97,9 +114,73 @@ email/password tetap tersedia sebagai jalur cadangan.
 - Toko token SSO **tidak** disimpan di Azetta; hanya `sub` dan sesi lokal.
 - `state`, `nonce`, dan PKCE S256 diperiksa; `iss` pada callback dicocokkan.
 - ID token & access token diverifikasi offline di API: `iss`, `aud`, `typ:
-  at+jwt`, `azp`/`client_id`, `exp`, dan `nonce`.
+  at+jwt`, `azp`/`client_id`, `exp`, dan `nonce`; otorisasi hanya dari klaim
+  `role` ID token yang sudah diverifikasi.
 - Token SSO tidak pernah dikirim ke browser; `client_secret` hanya di server.
 - `ssoSub` unik dan tidak pernah ditampilkan sebagai email.
+
+## Menghubungkan ke SSO yang berjalan di Coolify
+
+SSO di-deploy lewat `../SSO/coolify.compose.yml`. Alur ini hanya membutuhkan
+**azetta (container `admin` dan `api`) → SSO**; SSO tidak pernah memanggil
+balik Azetta, dan browser langsung diarahkan ke halaman login SSO.
+
+### Di sisi SSO (Coolify)
+
+1. Domain publik service `sso-api` di Coolify **Domains** adalah
+   `https://sso.<domain>:3000` (port container), sedangkan env
+   `BETTER_AUTH_URL` = `https://sso.<domain>` (tanpa port dan tanpa slash).
+   Pastikan `TRUSTED_PROXIES` terisi alamat/CIDR proxy Coolify. Cek dari luar:
+
+   ```bash
+   curl -s https://sso.<domain>/api/auth/.well-known/openid-configuration | jq -r .issuer
+   # harus: https://sso.<domain>/api/auth
+   ```
+
+2. Daftarkan resource dan client seperti bagian pendaftaran di atas, dengan
+   `SSO_AUDIENCE` = origin publik admin (mis. `https://admin.azetta.id`).
+3. Pastikan akun staf berperan SSO `user` atau `superadmin` (bukan `guest`).
+   Bila perlu peran khusus Azetta, jalankan dari terminal container `sso-api`
+   di Coolify: `bun src/scripts/app-role.ts --username <username> --client
+   <client_id> --role admin` (atau `super_admin`).
+4. `TRUSTED_ORIGINS` di SSO **tidak** perlu diisi untuk alur ini: browser
+   memakai halaman login SSO (pola A1) dan pertukaran token/discovery/JWKS/
+   UserInfo dilakukan server-ke-server. `TRUSTED_ORIGINS` hanya dibutuhkan
+   bila aplikasi memakai form login sendiri (pola A2).
+
+### Di sisi Azetta (Coolify)
+
+Isi environment variables berikut pada resource Azetta (set _Build time_ =
+_Not available during build_):
+
+```bash
+SSO_ISSUER=https://sso.<domain>/api/auth
+SSO_CLIENT_ID=<client_id>
+SSO_CLIENT_SECRET=<client_secret>
+SSO_AUDIENCE=https://admin.azetta.id
+```
+
+`docker-compose.coolify.yml` sudah meneruskan keempatnya ke container `admin`,
+dan `SSO_ISSUER`/`SSO_CLIENT_ID`/`SSO_AUDIENCE` ke container `api` (secret
+tidak perlu di API). Setelah mengubah env, deploy ulang agar `admin` dan `api`
+memakai nilainya.
+
+Container `admin` dan `api` harus bisa melakukan HTTPS keluar ke domain SSO.
+Uji dari container:
+
+```bash
+bun -e "fetch('https://sso.<domain>/api/auth/.well-known/openid-configuration').then(r => console.log(r.status))"
+```
+
+Bila gagal (mis. DNS internal atau hairpin NAT ke IP publik VPS), tambahkan
+`extra_hosts` pada service `api` dan `admin` di `docker-compose.coolify.yml`
+agar hostname SSO diarahkan ke proxy di host (Traefik tetap melihat SNI dan
+`Host` yang benar):
+
+```yaml
+extra_hosts:
+  - "sso.<domain>:host-gateway"
+```
 
 ## Uji lokal
 
@@ -128,5 +209,5 @@ email/password tetap tersedia sebagai jalur cadangan.
 | Tombol SSO tidak muncul | Salah satu dari empat env kosong di admin. |
 | `invalid_redirect_uri` di SSO | `redirect_uris` tidak persis sama dengan `<origin>/login/sso/callback`. |
 | `sso_state` di halaman login | Cookie state hilang/kedaluwarsa (>10 menit), atau `iss` tidak cocok. |
-| `sso_failed` setelah login SSO | Pertukaran code gagal (secret salah) atau API tidak bisa menjangkau `SSO_ISSUER`/metadata. |
-| `forbidden` | Peran SSO bukan `superadmin`/`user`, atau email tidak cocok dan akun baru dibuat sebagai non-staf. |
+| `sso_failed` setelah login SSO | Pertukaran code gagal (secret salah), API tidak bisa menjangkau `SSO_ISSUER`/metadata, atau email sudah tertaut ke akun SSO lain. |
+| `forbidden` | Klaim `role` bukan salah satu nilai yang dikenali Azetta (`superadmin`, `user`, `super_admin`, `admin`), mis. akun SSO masih `guest`. |

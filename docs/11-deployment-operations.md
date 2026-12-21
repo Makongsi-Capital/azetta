@@ -105,6 +105,10 @@ Aturan:
 | `PUBLIC_API_BASE_URL` | ✅ | `https://api.azetta.id` | Hanya web/admin (API tidak memakainya) |
 | `PUBLIC_TURNSTILE_SITE_KEY` | ✅ | — | Hanya web (klien) |
 | `ADMIN_EMAIL_SEED` / `_PASSWORD` | ❌ | — | Hanya untuk inisialisasi awal; hapus setelah dipakai |
+| `SSO_ISSUER` | ❌ | `https://sso.azetta.id/api/auth` | Issuer OIDC SSO; kosong = SSO nonaktif |
+| `SSO_CLIENT_ID` | ❌ | — | `client_id` klien admin di SSO |
+| `SSO_CLIENT_SECRET` | ❌ | — | Hanya admin; untuk pertukaran code |
+| `SSO_AUDIENCE` | ❌ | `https://admin.azetta.id` | Origin publik admin (`resource`/`aud`) |
 
 Semua divalidasi saat boot (`apps/api/src/env.ts`); aplikasi menolak start bila ada yang hilang. Variabel `PUBLIC_*` untuk SvelteKit diekspos ke klien — **jangan** pernah menaruh rahasia di sana.
 

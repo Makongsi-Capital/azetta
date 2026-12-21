@@ -60,8 +60,10 @@ ADMIN_EMAIL_SEED=admin@azetta.id
 ADMIN_PASSWORD_SEED=GANTI_PASSWORD_SUPER_ADMIN
 
 # ── SSO (OIDC) — opsional, kosong = tombol SSO disembunyikan ─────────────────
-# SSO_ISSUER harus bisa dijangkau dari container admin DAN api, mis.
-# https://auth.azetta.id/api/auth (tanpa slash di akhir).
+# SSO_ISSUER = BETTER_AUTH_URL SSO + /api/auth, mis. https://sso.azetta.id/api/auth
+# (tanpa slash di akhir) dan harus bisa dijangkau dari container admin DAN api.
+# Klaim `role` SSO bersifat per klien; Azetta menerima peran SSO (superadmin/user)
+# maupun peran per-aplikasi (super_admin/admin) yang ditetapkan lewat app-role.ts.
 # coolify: buildtime=false
 SSO_ISSUER=
 # coolify: buildtime=false
@@ -69,6 +71,7 @@ SSO_CLIENT_ID=
 # coolify: buildtime=false
 SSO_CLIENT_SECRET=
 # Origin publik admin; harus sama di admin & api (token audience / resource).
+# Nilainya juga harus sama dengan `resource` saat mendaftarkan klien di SSO.
 # coolify: buildtime=false
 SSO_AUDIENCE=https://admin.azetta.id
 
