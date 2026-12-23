@@ -36,37 +36,27 @@ pastikan `PROTOCOL_HEADER`/`ORIGIN` benar agar `url.origin` sesuai.
 
 ## Pendaftaran di SSO (sekali per lingkungan)
 
-Jalankan sebagai superadmin SSO (detail lengkap ada di
-`../SSO/docs/plans/05-client-integration.md`):
+SSO belum punya UI admin; daftarkan klien lewat skrip CLI di container/terminal
+SSO (`../SSO/src/scripts/register-app.ts`). Dari terminal container `sso-api`
+di Coolify, atau dari shell yang memiliki `DATABASE_URL` SSO:
 
-1. Buat **resource** dengan identifier = origin admin dan scope lengkap:
+```bash
+bun src/scripts/register-app.ts \
+  --name "Azetta Admin" \
+  --origin https://admin.azetta.id \
+  --redirect https://admin.azetta.id/login/sso/callback \
+  --post-logout https://admin.azetta.id/login
+```
 
-   ```json
-   POST /api/auth/admin/oauth2/resources
-   { "identifier": "https://admin.azetta.id",
-     "name": "Azetta Admin",
-     "allowedScopes": ["openid", "profile", "email", "role"] }
-   ```
+Skrip membuat resource (identifier = origin admin), membuat client yang
+terhubung ke resource tersebut, lalu mencetak `ISSUER`, `AUDIENCE`,
+`REDIRECT_URI`, `CLIENT_ID`, dan `CLIENT_SECRET` (secret hanya ditampilkan
+sekali; yang disimpan hanya hash-nya). Untuk pengembangan lokal dengan
+`http://localhost:5174`, pakai flag yang sama dengan origin/redirect localhost;
+skrip otomatis mendaftarkannya sebagai klien `native` agar `http` diizinkan.
 
-2. Buat **client** yang terhubung ke resource tersebut:
-
-   ```json
-   POST /api/auth/admin/oauth2/create-client
-   { "client_name": "Azetta Admin",
-     "redirect_uris": ["https://admin.azetta.id/login/sso/callback"],
-     "post_logout_redirect_uris": ["https://admin.azetta.id/login"],
-     "token_endpoint_auth_method": "client_secret_basic",
-     "grant_types": ["authorization_code", "refresh_token"],
-     "scope": "openid profile email role",
-     "skip_consent": true,
-     "enable_end_session": true,
-     "resources": ["https://admin.azetta.id"] }
-   ```
-
-   Simpan `client_id` dan `client_secret` (hanya ditampilkan sekali) ke env.
-
-3. `resource` pada authorize/token harus sama dengan `SSO_AUDIENCE`; tanpa itu
-   access token bersifat opaque dan verifikasi offline gagal.
+`resource` pada authorize/token harus sama dengan `SSO_AUDIENCE`; tanpa itu
+access token bersifat opaque dan verifikasi offline gagal.
 
 ## Pemetaan identitas dan peran
 
@@ -186,9 +176,17 @@ extra_hosts:
 
 1. Jalankan SSO pada port selain 3000 (API Azetta memakai 3000), mis.
    `http://localhost:3300`.
-2. Daftarkan resource `http://localhost:5174` dan redirect
-   `http://localhost:5174/login/sso/callback` (SSO mengizinkan `http` untuk
-   localhost).
+2. Daftarkan klien dari terminal SSO:
+
+   ```bash
+   bun src/scripts/register-app.ts \
+     --name "Azetta Admin (local)" \
+     --origin http://localhost:5174 \
+     --redirect http://localhost:5174/login/sso/callback
+   ```
+
+   Redirect `http://localhost` otomatis didaftarkan sebagai klien `native`
+   sehingga SSO mengizinkan `http` untuk localhost.
 3. Isi env admin:
 
    ```bash
